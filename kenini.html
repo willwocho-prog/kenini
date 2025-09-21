@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Para Kenia — Un ramo en el espacio</title>
+  <style>
+    html,body{height:100%;margin:0;background:#000;overflow:hidden;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;color:#fff}
+    #starsCanvas{position:fixed;inset:0;z-index:0;display:block}
+
+    .stage{
+      position:relative;
+      z-index:2;
+      height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      pointer-events:none;
+      flex-direction:column;
+      gap:18px;
+      text-align:center;
+    }
+
+    .message{
+      font-size:clamp(18px,2.2vw,36px);
+      line-height:1.2;
+      text-shadow:0 2px 18px rgba(0,0,0,0.6);
+      margin-bottom:12px;
+    }
+    .message .line1{display:block;font-weight:600;color:#fff}
+    .message .line2{display:block;font-weight:400;color:#ffd967}
+
+    .center-wrap{
+      position:relative;
+      width:360px;
+      max-width:80vw;
+      pointer-events:none;
+    }
+
+    .bouquet{
+      width:100%;
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:center;
+      gap:12px;
+      font-size:96px; /* center flower size */
+      animation:bloom 3s ease-in-out infinite;
+    }
+
+    @keyframes bloom{0%{transform:scale(1)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+
+    /* floating emoji styles */
+    .floating-emoji{
+      position:fixed;
+      left:0; top:0;
+      pointer-events:none;
+      z-index:3;
+      will-change:transform,opacity;
+      opacity:0;
+      transform:translateY(0) scale(1);
+      display:inline-block;
+      text-shadow:0 6px 20px rgba(0,0,0,0.6);
+    }
+
+    @keyframes floatUpFade{
+      0%{opacity:0; transform:translateY(0) scale(0.8)}
+      10%{opacity:1}
+      60%{opacity:1}
+      100%{opacity:0; transform:translateY(-90px) scale(1.06)}
+    }
+
+    @media (max-width:420px){
+      .center-wrap{width:300px}
+      .message{font-size:18px}
+      .bouquet{font-size:72px}
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starsCanvas"></canvas>
+
+  <div class="stage">
+    <div class="message" aria-hidden="true">
+      <span class="line1">no te puedo dar el mundo entero</span>
+      <span class="line2">pero sí unas flores — para Kenia, mi vida</span>
+    </div>
+
+    <div class="center-wrap">
+      <div class="bouquet">
+        🌼
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- STARS BACKGROUND ---
+    const canvas = document.getElementById('starsCanvas');
+    const ctx = canvas.getContext('2d');
+    let w = canvas.width = innerWidth;
+    let h = canvas.height = innerHeight;
+
+    window.addEventListener('resize', ()=>{ w = canvas.width = innerWidth; h = canvas.height = innerHeight; initStars(); });
+
+    let stars = [];
+    function initStars(){
+      stars = [];
+      const count = Math.max(120, Math.floor((w*h)/8000));
+      for(let i=0;i<count;i++){
+        stars.push({
+          x: Math.random()*w,
+          y: Math.random()*h,
+          r: Math.random()*1.5 + 0.5,
+          alpha: Math.random()*0.9 + 0.1,
+          twinkleSpeed: Math.random()*0.02 + 0.005,
+          phase: Math.random()*Math.PI*2,
+          vx: (Math.random()-0.5)*0.02,
+          vy: (Math.random()-0.5)*0.02
+        });
+      }
+    }
+    initStars();
+
+    function draw(){
+      ctx.clearRect(0,0,w,h);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillRect(0,0,w,h);
+
+      for(const s of stars){
+        s.x += s.vx; s.y += s.vy; s.phase += s.twinkleSpeed;
+        if(s.x<0) s.x = w; if(s.x>w) s.x=0; if(s.y<0) s.y=h; if(s.y>h) s.y=0;
+        const alpha = 0.6 + 0.4*Math.sin(s.phase);
+        ctx.beginPath();
+        ctx.globalAlpha = alpha * s.alpha;
+        ctx.fillStyle = 'white';
+        ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(draw);
+    }
+    draw();
+
+    // --- FLOATING EMOJIS (🌼) ---
+    const EMOJI = '🌼';
+
+    function spawnEmoji(){
+      const el = document.createElement('div');
+      el.className = 'floating-emoji';
+      el.textContent = EMOJI;
+
+      // random size (px)
+      const size = Math.floor(28 + Math.random()*120); // 28..148
+      el.style.fontSize = size + 'px';
+
+      // random start position (avoid center area where main flower is)
+      const margin = 60; // avoid edges
+      let x = Math.random()*(w - margin*2) + margin;
+      let y = Math.random()*(h - margin*2) + margin;
+
+      // optionally push away from center
+      const cx = w/2, cy = h/2;
+      const dx = x - cx, dy = y - cy;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if(dist < 120){ // if too close to center, move outward
+        const angle = Math.atan2(dy,dx);
+        x = cx + Math.cos(angle) * (120 + Math.random()*200);
+        y = cy + Math.sin(angle) * (120 + Math.random()*200);
+      }
+
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+
+      // random duration
+      const dur = 3500 + Math.random()*4500; // 3.5s .. 8s
+      el.style.animation = `floatUpFade ${dur}ms cubic-bezier(.2,.8,.2,1) forwards`;
+
+      document.body.appendChild(el);
+
+      // cleanup after animation
+      setTimeout(()=>{ el.remove(); }, dur + 100);
+    }
+
+    // spawn rate control
+    const BASE_INTERVAL = 700; // ms
+    setInterval(()=>{
+      // sometimes spawn cluster
+      if(Math.random() > 0.75){
+        const n = 2 + Math.floor(Math.random()*4);
+        for(let i=0;i<n;i++) setTimeout(spawnEmoji, i*150 + Math.random()*200);
+      } else {
+        spawnEmoji();
+      }
+    }, BASE_INTERVAL);
+
+    // adapt spawn behavior on resize
+    window.addEventListener('resize', ()=>{
+      w = canvas.width = innerWidth;
+      h = canvas.height = innerHeight;
+    });
+
+    // prevent scroll on touch
+    document.addEventListener('touchmove', (e)=>{ e.preventDefault(); }, {passive:false});
+  </script>
+</body>
+</html>
